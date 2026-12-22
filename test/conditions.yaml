@@ -1,0 +1,36 @@
+identifier: cat_breed_eligibility
+exists:
+  - table:
+      type: identifier
+      value: pirogue_test.cat_breed
+    where:
+      identifier:
+        type: identifier
+        value: id
+      operator: "="
+      value:
+        type: number
+        value: 1
+conditions:
+  - conditional: AND
+    operands:
+      - identifier:
+          type: identifier
+          value: cb.id
+        operator: IN
+        value:
+          type: number
+          value: 1
+      - conditional: OR
+        operands:
+          - identifier:
+              type: identifier
+              value: cb.breed_name
+            operator: "="
+            value:
+              type: literal
+              value: Abyssinian
+          - identifier:
+              type: identifier
+              value: cb.breed_name
+            operator: IS NULL
