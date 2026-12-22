@@ -1,0 +1,102 @@
+eagle_extension:
+  table: pirogue_test.eagle_extension
+  alias: ee
+
+  join_on:
+    conditions:
+      - conditional: AND
+        operands:
+          - identifier:
+              type: identifier
+              value: ee.fk_eagle
+            operator: "="
+            value:
+              type: identifier
+              value: eagle.eid
+
+          - identifier:
+              type: identifier
+              value: ee.fk_eagle
+            operator: IS NULL
+            negated: true
+
+  columns:
+    prefix: eagle_
+    skip:
+      - uid
+      - fk_eagle
+    remap: {}
+
+  write:
+    enabled: true
+    remove_pkey: true
+
+    remap_columns:
+      fk_eagle: eid
+
+    insert_values: {}
+    update_values: {}
+
+    where_clause:
+      conditions:
+        - conditional: AND
+          operands:
+            - identifier:
+                type: identifier
+                value: fk_eagle
+              operator: "="
+              value:
+                type: identifier
+                value: OLD.eid
+
+            - identifier:
+                type: identifier
+                value: fk_eagle
+              operator: IS NULL
+              negated: true
+
+    case_condition:
+      exists:
+        - table:
+            type: identifier
+            value: pirogue_test.eagle
+          where:
+            identifier:
+              type: identifier
+              value: eid
+            operator: "="
+            value:
+              type: identifier
+              value: NEW.eid
+
+    insert_condition:
+      conditions:
+        - conditional: AND
+          operands:
+            - identifier:
+                type: identifier
+                value: NEW.eid
+              operator: IS NULL
+              negated: true
+
+            - identifier:
+                type: identifier
+                value: NEW.eagle_height
+              operator: IS NULL
+              negated: true
+
+    update_condition:
+      conditions:
+        - conditional: AND
+          operands:
+            - identifier:
+                type: identifier
+                value: OLD.eid
+              operator: IS NULL
+              negated: true
+
+            - identifier:
+                type: identifier
+                value: NEW.eagle_height
+              operator: IS NULL
+              negated: true

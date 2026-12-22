@@ -49,6 +49,13 @@ CREATE TABLE pirogue_test.eagle (
    	fk_animal integer REFERENCES pirogue_test.animal,
 	weight double precision);
 
+-- Optional 1:1 extension of eagle
+CREATE TABLE pirogue_test.eagle_extension (
+   	uid serial PRIMARY KEY,
+   	fk_eagle integer REFERENCES pirogue_test.eagle
+	    ON DELETE CASCADE
+        ON UPDATE CASCADE,,
+	height double precision);
 
 INSERT INTO pirogue_test.cat_breed (id, breed_name) VALUES (1, 'Abyssinian');
 INSERT INTO pirogue_test.cat_breed (id, breed_name) VALUES (2, 'American Bobtail');
