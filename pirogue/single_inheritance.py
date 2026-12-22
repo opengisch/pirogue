@@ -1,9 +1,9 @@
 import psycopg
 
 from pirogue.exceptions import TableHasNoPrimaryKey
+from pirogue.extensions import InheritanceExtension
 from pirogue.information_schema import default_value, primary_key, reference_columns
 from pirogue.utils import insert_command, select_columns, table_parts, update_command
-from pirogue.extensions import InheritanceExtension
 
 
 class SingleInheritance:
@@ -20,7 +20,7 @@ class SingleInheritance:
         view_schema: str = None,
         view_name: str = None,
         pkey_default_value: bool = False,
-        inner_defaults: dict  | None = None,
+        inner_defaults: dict | None = None,
         parent_extensions: list[InheritanceExtension] | None = None,
         child_extensions: list[InheritanceExtension] | None = None,
     ):
@@ -144,14 +144,10 @@ class SingleInheritance:
             parent_cols,
         ]
 
-        for extension in (
-            self.parent_extensions + self.child_extensions
-        ):
+        for extension in self.parent_extensions + self.child_extensions:
             columns.append(extension.select_columns())
 
-        select_clause = ",\n    ".join(
-            column for column in columns if column
-        )
+        select_clause = ",\n    ".join(column for column in columns if column)
 
         joins = self._extension_sql(
             "joins",
@@ -167,17 +163,17 @@ LEFT JOIN {ps}.{pt}
     ON {pt}.{prk} = {ct}.{rpk}
 {joins};
 """.format(
-        vs=self.view_schema,
-        vn=self.view_name,
-        columns=select_clause,
-        cs=self.child_schema,
-        ct=self.child_table,
-        ps=self.parent_schema,
-        pt=self.parent_table,
-        prk=self.parent_pkey,
-        rpk=self.ref_parent_key,
-        joins=joins,
-    )
+            vs=self.view_schema,
+            vn=self.view_name,
+            columns=select_clause,
+            cs=self.child_schema,
+            ct=self.child_table,
+            ps=self.parent_schema,
+            pt=self.parent_table,
+            prk=self.parent_pkey,
+            rpk=self.ref_parent_key,
+            joins=joins,
+        )
 
     def __insert_trigger(self) -> str:
         """Insert parent, parent extensions, child, then child extensions.
@@ -192,7 +188,8 @@ LEFT JOIN {ps}.{pt}
         child_independent = self.child_pkey != self.ref_parent_key
         child_default = (
             default_value(self.conn, self.child_schema, self.child_table, self.child_pkey)
-            if child_independent else None
+            if child_independent
+            else None
         )
 
         parent_args = dict(
@@ -258,7 +255,9 @@ CREATE TRIGGER tr_{vn}_on_insert
 INSTEAD OF INSERT ON {vs}.{vn}
 FOR EACH ROW
 EXECUTE FUNCTION {vs}.ft_{vn}_insert();
-""".format(vs=self.view_schema, vn=self.view_name, insert_sql=insert_sql)
+""".format(
+            vs=self.view_schema, vn=self.view_name, insert_sql=insert_sql
+        )
 
     def __update_trigger(self) -> str:
         """
@@ -269,9 +268,7 @@ EXECUTE FUNCTION {vs}.ft_{vn}_insert();
             connection=self.conn,
             table_schema=self.parent_schema,
             table_name=self.parent_table,
-            remap_columns={
-                self.parent_pkey: self.ref_parent_key
-            },
+            remap_columns={self.parent_pkey: self.ref_parent_key},
         )
 
         update_child = update_command(
@@ -295,9 +292,7 @@ EXECUTE FUNCTION {vs}.ft_{vn}_insert();
             ),
         ]
 
-        update_sql = "\n\n".join(
-            statement for statement in statements if statement
-        )
+        update_sql = "\n\n".join(statement for statement in statements if statement)
 
         return """
 -- UPDATE TRIGGER
@@ -320,11 +315,11 @@ INSTEAD OF UPDATE ON {vs}.{vn}
 FOR EACH ROW
 EXECUTE PROCEDURE {vs}.ft_{vn}_update();
 """.format(
-        vs=self.view_schema,
-        vn=self.view_name,
-        update_sql=update_sql,
-    )
-    
+            vs=self.view_schema,
+            vn=self.view_name,
+            update_sql=update_sql,
+        )
+
     def __delete_trigger(self) -> str:
         """Explicitly delete dependents before their referenced records.
 
@@ -351,10 +346,14 @@ CREATE TRIGGER tr_{vn}_on_delete
 INSTEAD OF DELETE ON {vs}.{vn}
 FOR EACH ROW EXECUTE FUNCTION {vs}.ft_{vn}_delete();
 """.format(
-            vs=self.view_schema, vn=self.view_name,
-            cs=self.child_schema, ct=self.child_table,
-            rpk=self.ref_parent_key, ppk=self.parent_pkey,
-            ps=self.parent_schema, pt=self.parent_table,
+            vs=self.view_schema,
+            vn=self.view_name,
+            cs=self.child_schema,
+            ct=self.child_table,
+            rpk=self.ref_parent_key,
+            ppk=self.parent_pkey,
+            ps=self.parent_schema,
+            pt=self.parent_table,
             child_extension_deletes=child_extension_deletes,
             parent_extension_deletes=parent_extension_deletes,
         )
@@ -362,15 +361,19 @@ FOR EACH ROW EXECUTE FUNCTION {vs}.ft_{vn}_delete();
     def __extras(self) -> str:
         if not self.pkey_default_value:
             return ""
-        defaults = [(
-            self.ref_parent_key,
-            default_value(self.conn, self.parent_schema, self.parent_table, self.parent_pkey),
-        )]
+        defaults = [
+            (
+                self.ref_parent_key,
+                default_value(self.conn, self.parent_schema, self.parent_table, self.parent_pkey),
+            )
+        ]
         if self.child_pkey != self.ref_parent_key:
-            defaults.append((
-                self.child_pkey,
-                default_value(self.conn, self.child_schema, self.child_table, self.child_pkey),
-            ))
+            defaults.append(
+                (
+                    self.child_pkey,
+                    default_value(self.conn, self.child_schema, self.child_table, self.child_pkey),
+                )
+            )
         statements = []
         for column, expression in defaults:
             if expression is not None:

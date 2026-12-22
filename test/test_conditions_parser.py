@@ -6,11 +6,10 @@ import unittest
 from pathlib import Path
 
 import psycopg
-from psycopg import sql
 import yaml
+from psycopg import sql
 
 from pirogue.sql_definition import ConditionsParser
-
 
 pg_service = "pirogue_test"
 TEST_DIR = Path(__file__).resolve().parent
@@ -38,9 +37,9 @@ class TestConditionsParser(unittest.TestCase):
         self.conn.close()
 
     def _evaluate(self, condition_set, breed_id=1):
-        query = sql.SQL(
-            "SELECT {} FROM pirogue_test.cat_breed AS cb WHERE cb.id = %s"
-        ).format(condition_set.to_sql())
+        query = sql.SQL("SELECT {} FROM pirogue_test.cat_breed AS cb WHERE cb.id = %s").format(
+            condition_set.to_sql()
+        )
         row = self.conn.execute(query, (breed_id,)).fetchone()
         self.assertIsNotNone(row)
         return row[0]
@@ -83,9 +82,9 @@ class TestConditionsParser(unittest.TestCase):
 
     def test_sql_injection_identifier_rejected(self):
         data = copy.deepcopy(self.fixture)
-        data["conditions"][0]["operands"][0]["identifier"]["value"] = (
-            "cb.id; DROP SCHEMA pirogue_test CASCADE; --"
-        )
+        data["conditions"][0]["operands"][0]["identifier"][
+            "value"
+        ] = "cb.id; DROP SCHEMA pirogue_test CASCADE; --"
         with self.assertRaises((ValueError, TypeError)):
             self.parser.parse_json(json.dumps(data))
 
